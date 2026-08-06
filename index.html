@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NEXORIA ONE — Connexion</title>
+<link rel="stylesheet" href="../shared/design-tokens.css" />
+<style>
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-3);
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(28,124,124,0.18), transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, rgba(232,98,62,0.14), transparent 55%),
+      var(--navy-950);
+  }
+  .auth-wrap { width: 100%; max-width: 420px; }
+  .brand {
+    text-align: center;
+    margin-bottom: var(--space-5);
+  }
+  .brand .mark {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .brand .mark span { color: var(--teal-soft); }
+  .brand .tagline { color: var(--grey-400); font-size: 14px; margin-top: 4px; }
+
+  .panel { padding: var(--space-5) var(--space-4); }
+  .tabs {
+    display: flex;
+    margin-bottom: var(--space-4);
+    border-bottom: 1px solid var(--navy-700);
+  }
+  .tab {
+    flex: 1;
+    text-align: center;
+    padding: 10px 0;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--grey-400);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    background: none;
+    border-top: none; border-left: none; border-right: none;
+    font-family: var(--font-body);
+  }
+  .tab.active { color: var(--paper); border-bottom-color: var(--coral); }
+
+  .consent-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: var(--space-3) 0;
+  }
+  .consent-row input { margin-top: 3px; accent-color: var(--teal); }
+  .consent-row label { font-size: 13px; color: var(--grey-400); line-height: 1.5; }
+
+  .status-msg {
+    text-align: center;
+    font-size: 13px;
+    margin-top: var(--space-3);
+    min-height: 18px;
+  }
+  .status-msg.ok { color: var(--success); }
+  .status-msg.err { color: var(--coral-soft); }
+
+  form { display: none; }
+  form.active { display: block; }
+</style>
+</head>
+<body>
+
+<div class="auth-wrap">
+  <div class="brand">
+    <div class="mark">NEXORIA <span>ONE</span></div>
+    <div class="tagline">Se comprendre. Apprendre. Construire. Progresser.</div>
+  </div>
+
+  <div class="card panel">
+    <div class="tabs">
+      <button class="tab active" data-tab="login" type="button">Connexion</button>
+      <button class="tab" data-tab="signup" type="button">Créer un compte</button>
+    </div>
+
+    <!-- CONNEXION -->
+    <form id="login-form" class="active">
+      <div class="field">
+        <label for="login-email">E-mail</label>
+        <input type="email" id="login-email" required autocomplete="email" />
+      </div>
+      <div class="field">
+        <label for="login-password">Mot de passe</label>
+        <input type="password" id="login-password" required autocomplete="current-password" />
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Se connecter</button>
+      <div id="login-status" class="status-msg"></div>
+    </form>
+
+    <!-- INSCRIPTION -->
+    <form id="signup-form">
+      <div class="field">
+        <label for="signup-name">Nom complet</label>
+        <input type="text" id="signup-name" required autocomplete="name" />
+      </div>
+      <div class="field">
+        <label for="signup-email">E-mail</label>
+        <input type="email" id="signup-email" required autocomplete="email" />
+      </div>
+      <div class="field">
+        <label for="signup-password">Mot de passe (8 caractères minimum)</label>
+        <input type="password" id="signup-password" minlength="8" required autocomplete="new-password" />
+      </div>
+
+      <div class="consent-row">
+        <input type="checkbox" id="consent-terms" required />
+        <label for="consent-terms">J'accepte les conditions d'utilisation et la politique de confidentialité de NEXORIA ONE.</label>
+      </div>
+      <div class="consent-row">
+        <input type="checkbox" id="consent-ai" />
+        <label for="consent-ai">J'autorise NEXORIA à mémoriser mes préférences pour personnaliser mes recommandations (modifiable à tout moment).</label>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Créer mon compte</button>
+      <div id="signup-status" class="status-msg"></div>
+    </form>
+
+    <p class="hint" style="text-align:center; margin-top: var(--space-4);">
+      Tes données sont chiffrées et t'appartiennent. Export et suppression possibles à tout moment.
+    </p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../shared/supabase-config.js"></script>
+<script src="auth.js"></script>
+</body>
+</html>

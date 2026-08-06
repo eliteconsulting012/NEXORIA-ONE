@@ -1,0 +1,162 @@
+/* ===================================================================
+   NEXORIA ONE — Design tokens partagés
+   Palette : navy sombre + accents teal / corail / or
+   Typo     : Fraunces (titres) / Inter (corps) / IBM Plex Mono (labels)
+   =================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
+
+:root {
+  /* Couleurs de base */
+  --navy-950: #060D18;
+  --navy-900: #0B1B33;
+  --navy-800: #122642;
+  --navy-700: #1B3555;
+  --navy-600: #2A4A72;
+
+  /* Accents */
+  --teal: #1C7C7C;
+  --teal-soft: #2E9E9E;
+  --coral: #E8623E;
+  --coral-soft: #F0836A;
+  --gold: #C9A24B;
+  --gold-soft: #DBBE7B;
+
+  /* Neutres */
+  --ink: #0E1116;
+  --paper: #F7F6F2;
+  --paper-dim: #E9E7E0;
+  --grey-400: #8A93A3;
+  --grey-600: #5A6472;
+
+  /* États */
+  --success: #2E9E6F;
+  --danger: #D64545;
+  --warning: #D69A2D;
+
+  /* Typo */
+  --font-display: 'Fraunces', serif;
+  --font-body: 'Inter', -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+
+  /* Rayon / ombre */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --shadow-card: 0 12px 32px -12px rgba(6, 13, 24, 0.35);
+
+  /* Espacement */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 40px;
+  --space-6: 64px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--navy-950);
+  color: var(--paper);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--paper);
+  margin: 0 0 var(--space-2);
+  letter-spacing: -0.01em;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--teal-soft);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 15px;
+  padding: 13px 22px;
+  border-radius: var(--radius-sm);
+  border: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.btn:active { transform: translateY(1px); }
+
+.btn-primary { background: var(--coral); color: #fff; }
+.btn-primary:hover { filter: brightness(1.08); }
+
+.btn-secondary {
+  background: transparent;
+  color: var(--paper);
+  border: 1px solid rgba(247, 246, 242, 0.25);
+}
+.btn-secondary:hover { border-color: var(--teal-soft); color: var(--teal-soft); }
+
+.btn-block { width: 100%; }
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: var(--space-3);
+  text-align: left;
+}
+.field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--grey-400);
+}
+.field input, .field select, .field textarea {
+  background: var(--navy-800);
+  border: 1px solid var(--navy-600);
+  color: var(--paper);
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: 15px;
+}
+.field input:focus, .field select:focus, .field textarea:focus {
+  outline: none;
+  border-color: var(--teal-soft);
+}
+
+.card {
+  background: var(--navy-900);
+  border: 1px solid var(--navy-700);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.error-msg {
+  color: var(--coral-soft);
+  font-size: 13px;
+  margin-top: -4px;
+  margin-bottom: var(--space-3);
+  min-height: 16px;
+}
+
+.hint {
+  color: var(--grey-400);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+a { color: var(--teal-soft); }
+
+::selection { background: var(--teal); color: white; }
