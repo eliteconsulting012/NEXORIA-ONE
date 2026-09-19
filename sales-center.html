@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>NEXORIA ONE — Sales Center</title>
+<style>
+  :root { --teal:#0E7A6C; --dark:#04211F; --gold:#F8B54D; --mint:#8EDDC0; --bg:#F4F7F6; --txt:#1B1F23; --mut:#8A8F98; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--txt); }
+  header { background:var(--dark); color:#fff; padding:14px 16px; display:flex; justify-content:space-between; align-items:center; }
+  header b { font-size:16px; } header small { color:var(--mint); display:block; font-size:11px; }
+  header button { background:transparent; color:var(--mint); border:1px solid var(--mint); border-radius:8px; padding:6px 10px; font-size:12px; }
+  nav { display:flex; overflow-x:auto; background:#fff; border-bottom:1px solid #e3e8e6; position:sticky; top:0; z-index:2; }
+  nav button { flex:1 0 auto; padding:12px 14px; border:0; background:none; font-size:14px; color:var(--mut); border-bottom:3px solid transparent; white-space:nowrap; }
+  nav button.on { color:var(--teal); border-bottom-color:var(--teal); font-weight:600; }
+  main { padding:12px; max-width:720px; margin:0 auto; }
+  .card { background:#fff; border-radius:12px; padding:12px; margin-bottom:10px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .muted { color:var(--mut); font-size:13px; margin:4px 0; }
+  .err { color:#b3261e; }
+  .badge { font-size:12px; font-weight:600; padding:3px 8px; border-radius:20px; background:#e8eeec; white-space:nowrap; }
+  .badge.A { background:var(--teal); color:#fff; } .badge.B { background:var(--gold); color:#4a3200; }
+  .btn { background:var(--teal); color:#fff; border:0; border-radius:10px; padding:11px 14px; font-size:14px; width:100%; margin-top:8px; }
+  .btn.sec { background:#e8eeec; color:var(--txt); width:auto; flex:1; margin-top:0; }
+  .btn.ok { background:var(--teal); width:auto; flex:1.4; margin-top:0; }
+  .btn.del { background:#fbe9e7; color:#b3261e; width:auto; margin-top:0; }
+  .btn:disabled { opacity:.5; }
+  .actions { display:flex; gap:8px; margin-top:8px; }
+  textarea, input, select { width:100%; font:inherit; font-size:15px; padding:10px; border:1px solid #cfd8d5; border-radius:10px; background:#fff; margin-top:6px; }
+  textarea { min-height:130px; resize:vertical; }
+  label { font-size:12px; color:var(--mut); display:block; margin-top:10px; }
+  #login { max-width:420px; margin:30px auto; padding:0 16px; display:none; }
+  #app { display:none; }
+  #toast { position:fixed; left:12px; right:12px; bottom:14px; background:var(--dark); color:#fff; padding:12px 14px; border-radius:10px; font-size:14px; opacity:0; pointer-events:none; transition:opacity .2s; z-index:9; }
+  #toast.show { opacity:1; } #toast.err { background:#b3261e; }
+  a { color:var(--teal); }
+</style>
+</head>
+<body>
+
+<div id="login">
+  <h2 style="color:var(--dark)">NEXORIA ONE<br><small style="color:var(--teal)">Sales Center</small></h2>
+  <label>Email (compte admin)</label><input id="email" type="email" autocomplete="username">
+  <label>Mot de passe</label><input id="pass" type="password" autocomplete="current-password">
+  <div id="keyRow" style="display:none">
+    <label>Clé « anon public » Supabase (Project Settings → API) — demandée une seule fois</label>
+    <input id="anon" type="text" autocomplete="off">
+  </div>
+  <button class="btn" id="loginBtn">Se connecter</button>
+</div>
+
+<div id="app">
+  <header><div><b>Sales Center</b><small id="who"></small></div><button id="logout">Déconnexion</button></header>
+  <nav id="tabs">
+    <button data-tab="contact" class="on">À contacter</button>
+    <button data-tab="drafts">Brouillons</button>
+    <button data-tab="follow">Relances</button>
+    <button data-tab="conv">Conversations</button>
+    <button data-tab="new">+ Prospect</button>
+  </nav>
+  <main>
+    <section id="p-contact"></section>
+    <section id="p-drafts" style="display:none"></section>
+    <section id="p-follow" style="display:none"></section>
+    <section id="p-conv" style="display:none"></section>
+    <section id="p-new" style="display:none"></section>
+  </main>
+</div>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = 'https://cnhoalhxhwveyeilmwuu.supabase.co';
+const STATUSES = ['NOUVEAU','A_QUALIFIER','INTERESSE','PROSPECT_CHAUD','LIEN_ENVOYE','INSCRIT','PAS_INTERESSE','NE_PLUS_CONTACTER'];
+let sb = null;
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
+const name = (p) => p.company || p.full_name || '(sans nom)';
+function toast(msg, isErr) {
+  const t = $('#toast'); t.textContent = msg; t.className = 'show' + (isErr ? ' err' : '');
+  clearTimeout(toast.t); toast.t = setTimeout(() => { t.className = ''; }, 3800);
+}
+
+/* ---------- Connexion ---------- */
+async function start() {
+  const key = localStorage.getItem('nx_anon');
+  if (key) {
+    initClient(key);
+    const { data } = await sb.auth.getSession();
+    if (data && data.session) return enterApp(data.session.user);
+  } else { $('#keyRow').style.display = 'block'; }
+  $('#login').style.display = 'block';
+}
+function initClient(key) { sb = window.supabase.createClient(SUPABASE_URL, key); }
+
+$('#loginBtn').onclick = async () => {
+  const key = ($('#anon').value || localStorage.getItem('nx_anon') || '').trim();
+  if (!key) return toast('Colle la clé anon de Supabase', true);
+  initClient(key);
+  const { data, error } = await sb.auth.signInWithPassword({ email: $('#email').value.trim(), password: $('#pass').value });
+  if (error) return toast(error.message, true);
+  localStorage.setItem('nx_anon', key);
+  enterApp(data.user);
+};
+$('#logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+async function enterApp(user) {
+  const { data: ok } = await sb.rpc('is_sales_admin');
+  if (!ok) { toast("Ce compte n'est pas administrateur du CRM", true); await sb.auth.signOut(); $('#login').style.display = 'block'; return; }
+  $('#login').style.display = 'none'; $('#app').style.display = 'block';
+  $('#who').textContent = user.email;
+  show('contact');
+}
+
+/* ---------- Onglets ---------- */
+const LOADERS = { contact: loadContact, drafts: loadDrafts, follow: loadFollow, conv: loadConv, new: loadNew };
+function show(tab) {
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  Object.keys(LOADERS).forEach((k) => { $('#p-' + k).style.display = k === tab ? 'block' : 'none'; });
+  LOADERS[tab]();
+}
+document.querySelectorAll('#tabs button').forEach((b) => { b.onclick = () => show(b.dataset.tab); });
+
+/* ---------- Appel de l'agent ---------- */
+async function callAgent(body) {
+  const { data, error } = await sb.functions.invoke('sales-agent', { body });
+  if (error) {
+    let msg = error.message;
+    try { const j = await error.context.json(); if (j && j.error) msg = j.error; } catch (e) {}
+    throw new Error(msg);
+  }
+  return data;
+}
+async function generate(btn, body, backTab) {
+  const old = btn.textContent; btn.disabled = true; btn.textContent = 'Génération…';
+  try {
+    const r = await callAgent(body);
+    if (r.stopped) { toast(r.notes || 'Prospect passé en NE PLUS CONTACTER'); show(backTab); }
+    else { toast(r.needs_human ? 'Brouillon prêt — à vérifier : ' + (r.notes || '') : 'Brouillon prêt'); show('drafts'); }
+  } catch (e) { toast(e.message, true); btn.disabled = false; btn.textContent = old; }
+}
+
+/* ---------- À contacter ---------- */
+async function loadContact() {
+  const box = $('#p-contact'); box.innerHTML = '<p class="muted">Chargement…</p>';
+  const { data, error } = await sb.from('v_sales_to_contact').select('*');
+  if (error) { box.innerHTML = '<p class="err">' + esc(error.message) + '</p>'; return; }
+  if (!data.length) { box.innerHTML = '<p class="muted">Aucun prospect A/B à contacter pour le moment. Ajoute-en dans « + Prospect ».</p>'; return; }
+  box.innerHTML = data.map((p) => `<div class="card">
+    <div class="row"><b>${esc(p.prospect)}</b><span class="badge ${esc(p.category)}">${esc(p.category)} · ${esc(p.score)}</span></div>
+    <div class="muted">${esc([p.country, p.sector].filter(Boolean).join(' · '))}<br>${esc(p.contact_channel)} ${esc(p.contact_value)}</div>
+    ${p.need_summary ? '<p>' + esc(p.need_summary) + '</p>' : ''}
+    ${safeUrl(p.source_url) ? '<a href="' + esc(safeUrl(p.source_url)) + '" target="_blank" rel="noopener noreferrer">Voir la source</a>' : ''}
+    <button class="btn" data-gen="${esc(p.id)}">Générer le 1er message</button></div>`).join('');
+  box.querySelectorAll('[data-gen]').forEach((b) => { b.onclick = () => generate(b, { prospect_id: b.dataset.gen }, 'contact'); });
+}
+
+/* ---------- Brouillons ---------- */
+async function loadDrafts() {
+  const box = $('#p-drafts'); box.innerHTML = '<p class="muted">Chargement…</p>';
+  const { data, error } = await sb.from('sales_interactions')
+    .select('id,content,channel,prospect_id,sales_prospects(company,full_name,contact_channel,contact_value,status)')
+    .eq('status', 'brouillon').order('created_at', { ascending: false });
+  if (error) { box.innerHTML = '<p class="err">' + esc(error.message) + '</p>'; return; }
+  if (!data.length) { box.innerHTML = '<p class="muted">Aucun brouillon en attente.</p>'; return; }
+  box.innerHTML = data.map((d) => {
+    const p = d.sales_prospects || {};
+    return `<div class="card" data-id="${esc(d.id)}">
+      <div class="row"><b>${esc(name(p))}</b><span class="badge">${esc(d.channel)}</span></div>
+      <div class="muted">${esc(p.contact_value || '')} · statut ${esc(p.status || '')}</div>
+      <textarea id="ta-${esc(d.id)}">${esc(d.content)}</textarea>
+      <div class="actions">
+        <button class="btn sec" data-copy>Copier</button>
+        <button class="btn sec" data-open>Ouvrir</button>
+        <button class="btn ok" data-sent>✅ Envoyé</button>
+        <button class="btn del" data-del>🗑</button>
+      </div></div>`;
+  }).join('');
+  data.forEach((d) => {
+    const card = box.querySelector('[data-id="' + d.id + '"]'); const p = d.sales_prospects || {};
+    const ta = card.querySelector('textarea');
+    card.querySelector('[data-copy]').onclick = async () => { try { await navigator.clipboard.writeText(ta.value); toast('Message copié'); } catch (e) { ta.select(); toast('Sélectionné : copie-le manuellement', true); } };
+    card.querySelector('[data-open]').onclick = () => openChannel(d.channel, p.contact_value, ta.value);
+    card.querySelector('[data-sent]').onclick = () => markSent(d.id, d.prospect_id, p.status, ta.value);
+    card.querySelector('[data-del]').onclick = async () => {
+      if (!confirm('Supprimer ce brouillon ?')) return;
+      const { error: e } = await sb.from('sales_interactions').delete().eq('id', d.id);
+      if (e) return toast(e.message, true); loadDrafts();
+    };
+  });
+}
+function openChannel(channel, contact, text) {
+  const c = String(contact || '');
+  if (channel === 'whatsapp' && c.replace(/\D/g, '').length >= 8) return window.open('https://wa.me/' + c.replace(/\D/g, '') + '?text=' + encodeURIComponent(text), '_blank');
+  if (channel === 'email' && c.includes('@')) return window.open('mailto:' + encodeURIComponent(c) + '?body=' + encodeURIComponent(text), '_blank');
+  if (channel === 'instagram' && c) return window.open('https://ig.me/m/' + encodeURIComponent(c.replace(/^@/, '')), '_blank');
+  toast("Pas de lien direct pour ce canal : copie le message et ouvre l'appli", true);
+}
+async function markSent(id, prospectId, status, text) {
+  const content = text.trim();
+  if (!content) return toast('Message vide', true);
+  const { error } = await sb.from('sales_interactions').update({ content, validated_by_human: true, status: 'envoye' }).eq('id', id);
+  if (error) return toast(error.message, true);
+  // lien envoyé à un prospect déjà intéressé -> statut LIEN_ENVOYE
+  if (/nexoriaone\.com/i.test(content) && ['INTERESSE', 'PROSPECT_CHAUD'].includes(status)) {
+    await sb.from('sales_prospects').update({ status: 'LIEN_ENVOYE' }).eq('id', prospectId);
+  }
+  toast('Marqué comme envoyé'); loadDrafts();
+}
+
+/* ---------- Relances ---------- */
+async function loadFollow() {
+  const box = $('#p-follow'); box.innerHTML = '<p class="muted">Chargement…</p>';
+  const { data, error } = await sb.from('sales_followups')
+    .select('id,step,due_at,prospect_id,sales_prospects(company,full_name,contact_channel,status)')
+    .eq('status', 'planifie').lte('due_at', new Date().toISOString()).order('due_at');
+  if (error) { box.innerHTML = '<p class="err">' + esc(error.message) + '</p>'; return; }
+  if (!data.length) { box.innerHTML = '<p class="muted">Aucune relance à faire aujourd\'hui.</p>'; return; }
+  box.innerHTML = data.map((f) => {
+    const p = f.sales_prospects || {};
+    return `<div class="card"><div class="row"><b>${esc(name(p))}</b><span class="badge">${esc(f.step)}</span></div>
+      <div class="muted">${esc(p.contact_channel || '')} · statut ${esc(p.status || '')} · prévue ${esc(new Date(f.due_at).toLocaleDateString('fr-FR'))}</div>
+      <button class="btn" data-gen="${esc(f.prospect_id)}">Générer la relance ${esc(f.step)}</button></div>`;
+  }).join('');
+  box.querySelectorAll('[data-gen]').forEach((b) => { b.onclick = () => generate(b, { prospect_id: b.dataset.gen }, 'follow'); });
+}
+
+/* ---------- Conversations ---------- */
+async function loadConv() {
+  const box = $('#p-conv'); box.innerHTML = '<p class="muted">Chargement…</p>';
+  const { data, error } = await sb.from('sales_prospects')
+    .select('id,company,full_name,status,category,last_action,last_action_at,contact_channel')
+    .not('last_action_at', 'is', null).neq('status', 'NE_PLUS_CONTACTER')
+    .order('last_action_at', { ascending: false }).limit(30);
+  if (error) { box.innerHTML = '<p class="err">' + esc(error.message) + '</p>'; return; }
+  if (!data.length) { box.innerHTML = '<p class="muted">Aucune conversation pour le moment.</p>'; return; }
+  box.innerHTML = data.map((p) => `<div class="card" data-id="${esc(p.id)}">
+    <div class="row"><b>${esc(name(p))}</b><span class="badge ${esc(p.category)}">${esc(p.category)}</span></div>
+    <div class="muted">${esc(p.last_action || '')} · ${esc(new Date(p.last_action_at).toLocaleString('fr-FR'))}</div>
+    <label>Statut</label>
+    <select data-status>${STATUSES.map((s) => '<option' + (s === p.status ? ' selected' : '') + '>' + s + '</option>').join('')}</select>
+    <label>Réponse reçue du prospect</label>
+    <textarea placeholder="Colle ici la réponse reçue…" style="min-height:80px"></textarea>
+    <button class="btn" data-reply>Générer la réponse</button></div>`).join('');
+  data.forEach((p) => {
+    const card = box.querySelector('[data-id="' + p.id + '"]');
+    card.querySelector('[data-status]').onchange = async (e) => {
+      const { error: er } = await sb.from('sales_prospects').update({ status: e.target.value }).eq('id', p.id);
+      toast(er ? er.message : 'Statut mis à jour', !!er);
+    };
+    const btn = card.querySelector('[data-reply]');
+    btn.onclick = () => {
+      const text = card.querySelector('textarea').value.trim();
+      if (!text) return toast('Colle d\'abord la réponse reçue', true);
+      generate(btn, { prospect_id: p.id, incoming_message: text, channel: p.contact_channel }, 'conv');
+    };
+  });
+}
+
+/* ---------- Nouveau prospect ---------- */
+async function loadNew() {
+  const box = $('#p-new');
+  const { data: src } = await sb.from('sales_sources').select('id,name').eq('active', true).order('name');
+  box.innerHTML = `<div class="card">
+    <label>Entreprise</label><input id="n-company">
+    <label>Nom de la personne</label><input id="n-name">
+    <label>Pays</label><input id="n-country" placeholder="Bénin">
+    <label>Ville</label><input id="n-city">
+    <label>Secteur</label><input id="n-sector" placeholder="boutique, coaching, freelance…">
+    <label>Canal de contact</label>
+    <select id="n-channel"><option value="">—</option><option>instagram</option><option>whatsapp</option><option>email</option><option>facebook</option><option>linkedin</option><option>formulaire</option><option>autre</option></select>
+    <label>Contact public (@compte, numéro pro, email pro)</label><input id="n-contact">
+    <label>Source</label>
+    <select id="n-source"><option value="">—</option>${(src || []).map((s) => '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>').join('')}</select>
+    <label>Lien de la preuve (post, page, annonce)</label><input id="n-url" placeholder="https://…">
+    <label>Besoin observé publiquement (jamais supposé)</label><textarea id="n-need" style="min-height:70px"></textarea>
+    <label>Signal d'intention</label>
+    <select id="n-intent"><option>aucun</option><option>faible</option><option>moyen</option><option>fort</option></select>
+    <label>Taille</label>
+    <select id="n-size"><option value="">—</option><option>solo</option><option>petite</option><option>moyenne</option><option>grande</option></select>
+    <label>Langue</label>
+    <select id="n-lang"><option>fr</option><option>en</option><option>es</option><option>pt</option><option>ar</option></select>
+    <label><input type="checkbox" id="n-recent" style="width:auto;margin-right:8px">Actif publiquement ces 30 derniers jours</label>
+    <button class="btn" id="n-save">Ajouter le prospect</button></div>`;
+  $('#n-save').onclick = saveProspect;
+}
+async function saveProspect() {
+  const v = (id) => { const x = $('#' + id).value.trim(); return x === '' ? null : x; };
+  const row = {
+    company: v('n-company'), full_name: v('n-name'), country: v('n-country'), city: v('n-city'), sector: v('n-sector'),
+    contact_channel: v('n-channel'), contact_value: v('n-contact'), source_id: v('n-source'), source_url: v('n-url'),
+    need_summary: v('n-need'), intent_signal: $('#n-intent').value, company_size: v('n-size'),
+    language: $('#n-lang').value, recent_activity: $('#n-recent').checked,
+  };
+  if (!row.company && !row.full_name) return toast('Indique au moins une entreprise ou un nom', true);
+  if (row.source_url && !safeUrl(row.source_url)) return toast('Le lien doit commencer par http:// ou https://', true);
+  const { data, error } = await sb.from('sales_prospects').insert(row).select('company,full_name,score,category').single();
+  if (error) return toast(error.code === '23505' ? 'Doublon : ce prospect existe déjà' : error.message, true);
+  toast('Ajouté : ' + name(data) + ' — score ' + data.score + ' (' + data.category + ')');
+  loadNew();
+}
+
+start();
+</script>
+</body>
+</html>
